@@ -82,7 +82,7 @@ namespace Allatmenhely.Controllers
             }
         }
 
-        [HttpGet("animalCountBySelter")]
+        [HttpGet("animalCountByShelter")]
         public async Task<IActionResult> AnimalCountByShelter()
         {
             try
