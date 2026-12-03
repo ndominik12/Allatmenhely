@@ -9,138 +9,134 @@ namespace Allatmenhely.Controllers
     [Route("animals")]
     public class AnimalsController : ControllerBase
     {
-        private readonly AnimalshelterContext _context;
+        private readonly AnimalshelterContext _adatbazis;
 
-        public AnimalsController(AnimalshelterContext context)
+        public AnimalsController(AnimalshelterContext adatbazis)
         {
-            _context = context;
+            _adatbazis = adatbazis;
         }
 
         [HttpPost("newAnimal")]
-        public async Task<IActionResult> NewAnimal(NewAnimalDto dto)
+        public async Task<IActionResult> UjAllat(NewAnimalDto adatok)
         {
             try
             {
-                if (!await _context.Shelters.AnyAsync(s => s.Id == dto.ShelterId))
+                var menhely = await _adatbazis.Shelters.FirstOrDefaultAsync(m => m.Id == adatok.ShelterId);
+                if (menhely == null)
                 {
-                    return NotFound(new { message = "A menhely nem található.", result = (object?)null });
+                    return NotFound(new { message = "Nincs ilyen menhely.", result = "" });
                 }
 
-                var animal = new Animal
-                {
-                    Id = Guid.NewGuid(),
-                    Name = dto.Name,
-                    Species = dto.Species,
-                    Age = dto.Age,
-                    Weight = dto.Weight,
-                    RegTime = DateTime.Now,
-                    ShelterId = dto.ShelterId
-                };
+                var allat = new Animal();
+                allat.Id = Guid.NewGuid();
+                allat.Name = adatok.Name;
+                allat.Species = adatok.Species;
+                allat.Age = adatok.Age;
+                allat.Weight = adatok.Weight;
+                allat.RegTime = DateTime.Now;
+                allat.ShelterId = adatok.ShelterId;
 
-                _context.Animals.Add(animal);
-                await _context.SaveChangesAsync();
+                _adatbazis.Animals.Add(allat);
+                await _adatbazis.SaveChangesAsync();
 
-                return StatusCode(201, new { message = "Az állat sikeresen rögzítve.", result = animal });
+                return StatusCode(201, new { message = "Az állat felvéve.", result = allat });
             }
-            catch (Exception ex)
+            catch (Exception hiba)
             {
-                return BadRequest(new { message = ex.Message, result = (object?)null });
+                return BadRequest(new { message = hiba.Message, result = "" });
             }
         }
 
         [HttpGet("allAnimal")]
-        public async Task<IActionResult> AllAnimal()
+        public async Task<IActionResult> MindenAllat()
         {
             try
             {
-                var animals = await _context.Animals.ToListAsync();
-
-                if (animals.Count == 0)
+                var allatok = await _adatbazis.Animals.ToListAsync();
+                if (allatok.Count == 0)
                 {
-                    return NotFound(new { message = "Nincs állat az adatbázisban.", result = (object?)null });
+                    return NotFound(new { message = "Nincs állat.", result = "" });
                 }
 
-                return Ok(new { message = "Sikeres lekérdezés.", result = animals });
+                return Ok(new { message = "Sikeres lekérdezés.", result = allatok });
             }
-            catch (Exception ex)
+            catch (Exception hiba)
             {
-                return BadRequest(new { message = ex.Message, result = (object?)null });
+                return BadRequest(new { message = hiba.Message, result = "" });
             }
         }
 
         [HttpGet("byId")]
-        public async Task<IActionResult> ById(Guid id)
+        public async Task<IActionResult> AzonositoAlapjan(Guid id)
         {
             try
             {
-                var animal = await _context.Animals.FirstOrDefaultAsync(a => a.Id == id);
-
-                if (animal == null)
+                var allat = await _adatbazis.Animals.FirstOrDefaultAsync(a => a.Id == id);
+                if (allat == null)
                 {
-                    return NotFound(new { message = "Az állat nem található.", result = (object?)null });
+                    return NotFound(new { message = "Nincs ilyen állat.", result = "" });
                 }
 
-                return Ok(new { message = "Sikeres lekérdezés.", result = animal });
+                return Ok(new { message = "Sikeres lekérdezés.", result = allat });
             }
-            catch (Exception ex)
+            catch (Exception hiba)
             {
-                return BadRequest(new { message = ex.Message, result = (object?)null });
+                return BadRequest(new { message = hiba.Message, result = "" });
             }
         }
 
         [HttpPut("update")]
-        public async Task<IActionResult> Update(Guid id, UpdateAnimalDto dto)
+        public async Task<IActionResult> Modositas(Guid id, UpdateAnimalDto adatok)
         {
             try
             {
-                var animal = await _context.Animals.FirstOrDefaultAsync(a => a.Id == id);
-
-                if (animal == null)
+                var allat = await _adatbazis.Animals.FirstOrDefaultAsync(a => a.Id == id);
+                if (allat == null)
                 {
-                    return NotFound(new { message = "Az állat nem található.", result = (object?)null });
+                    return NotFound(new { message = "Nincs ilyen állat.", result = "" });
                 }
 
-                if (!await _context.Shelters.AnyAsync(s => s.Id == dto.ShelterId))
+                var menhely = await _adatbazis.Shelters.FirstOrDefaultAsync(m => m.Id == adatok.ShelterId);
+                if (menhely == null)
                 {
-                    return NotFound(new { message = "A menhely nem található.", result = (object?)null });
+                    return NotFound(new { message = "Nincs ilyen menhely.", result = "" });
                 }
 
-                animal.Name = dto.Name;
-                animal.Species = dto.Species;
-                animal.Age = dto.Age;
-                animal.Weight = dto.Weight;
-                animal.ShelterId = dto.ShelterId;
+                allat.Name = adatok.Name;
+                allat.Species = adatok.Species;
+                allat.Age = adatok.Age;
+                allat.Weight = adatok.Weight;
+                allat.ShelterId = adatok.ShelterId;
 
-                await _context.SaveChangesAsync();
+                await _adatbazis.SaveChangesAsync();
 
-                return Ok(new { message = "Az állat sikeresen módosítva.", result = animal });
+                return Ok(new { message = "Az állat módosítva.", result = allat });
             }
-            catch (Exception ex)
+            catch (Exception hiba)
             {
-                return BadRequest(new { message = ex.Message, result = (object?)null });
+                return BadRequest(new { message = hiba.Message, result = "" });
             }
         }
 
         [HttpDelete("deleteAnimal")]
-        public async Task<IActionResult> DeleteAnimal(Guid id)
+        public async Task<IActionResult> AllatTorlese(Guid id)
         {
             try
             {
-                var animal = await _context.Animals.FirstOrDefaultAsync(a => a.Id == id);
-
-                if (animal == null)
+                var allat = await _adatbazis.Animals.FirstOrDefaultAsync(a => a.Id == id);
+                if (allat == null)
                 {
-                    return NotFound(new { message = "Az állat nem található.", result = (object?)null });
+                    return NotFound(new { message = "Nincs ilyen állat.", result = "" });
                 }
 
-                _context.Animals.Remove(animal);
-                await _context.SaveChangesAsync();
+                _adatbazis.Animals.Remove(allat);
+                await _adatbazis.SaveChangesAsync();
 
-                return Ok(new { message = "Az állat sikeresen törölve.", result = animal });
+                return Ok(new { message = "Az állat törölve.", result = allat });
             }
-            catch (Exception ex)
+            catch (Exception hiba)
             {
-                return BadRequest(new { message = ex.Message, result = (object?)null });
+                return BadRequest(new { message = hiba.Message, result = "" });
             }
         }
     }

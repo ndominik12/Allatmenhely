@@ -8,99 +8,97 @@ namespace Allatmenhely.Controllers
     [Route("queries")]
     public class QueriesController : ControllerBase
     {
-        private readonly AnimalshelterContext _context;
+        private readonly AnimalshelterContext _adatbazis;
 
-        public QueriesController(AnimalshelterContext context)
+        public QueriesController(AnimalshelterContext adatbazis)
         {
-            _context = context;
+            _adatbazis = adatbazis;
         }
 
         [HttpGet("allSheltersWithAnimals")]
-        public async Task<IActionResult> AllSheltersWithAnimals()
+        public async Task<IActionResult> MenhelyekAllatokkal()
         {
             try
             {
-                var shelters = await _context.Shelters.Include(s => s.Animals).ToListAsync();
+                var menhelyek = await _adatbazis.Shelters
+                    .Include(m => m.Animals)
+                    .ToListAsync();
 
-                return Ok(new { message = "Sikeres lekérdezés.", result = shelters });
+                return Ok(new { message = "Sikeres lekérdezés.", result = menhelyek });
             }
-            catch (Exception ex)
+            catch (Exception hiba)
             {
-                return BadRequest(new { message = ex.Message, result = (object?)null });
+                return BadRequest(new { message = hiba.Message, result = "" });
             }
         }
 
         [HttpGet("allAnimalsWithShelter")]
-        public async Task<IActionResult> AllAnimalsWithShelter()
+        public async Task<IActionResult> AllatokMenhellyel()
         {
             try
             {
-                var animals = await _context.Animals
-                    .Join(_context.Shelters,
-                        a => a.ShelterId,
-                        s => s.Id,
-                        (a, s) => new
+                var allatok = await _adatbazis.Animals
+                    .Join(
+                        _adatbazis.Shelters,
+                        allat => allat.ShelterId,
+                        menhely => menhely.Id,
+                        (allat, menhely) => new
                         {
-                            a.Id,
-                            a.Name,
-                            a.Species,
-                            a.Age,
-                            a.Weight,
-                            a.RegTime,
-                            ShelterName = s.Name
+                            Nev = allat.Name,
+                            Faj = allat.Species,
+                            MenhelyNeve = menhely.Name
                         })
                     .ToListAsync();
 
-                return Ok(new { message = "Sikeres lekérdezés.", result = animals });
+                return Ok(new { message = "Sikeres lekérdezés.", result = allatok });
             }
-            catch (Exception ex)
+            catch (Exception hiba)
             {
-                return BadRequest(new { message = ex.Message, result = (object?)null });
+                return BadRequest(new { message = hiba.Message, result = "" });
             }
         }
 
         [HttpGet("animalsOfShelter")]
-        public async Task<IActionResult> AnimalsOfShelter(Guid shelterId)
+        public async Task<IActionResult> MenhelyAllatai(Guid shelterId)
         {
             try
             {
-                var shelter = await _context.Shelters
-                    .Include(s => s.Animals)
-                    .Where(s => s.Id == shelterId)
-                    .FirstOrDefaultAsync();
+                var menhely = await _adatbazis.Shelters
+                    .Include(m => m.Animals)
+                    .FirstOrDefaultAsync(m => m.Id == shelterId);
 
-                if (shelter == null)
+                if (menhely == null)
                 {
-                    return NotFound(new { message = "A menhely nem található.", result = (object?)null });
+                    return NotFound(new { message = "Nincs ilyen menhely.", result = "" });
                 }
 
-                return Ok(new { message = "Sikeres lekérdezés.", result = shelter });
+                return Ok(new { message = "Sikeres lekérdezés.", result = menhely });
             }
-            catch (Exception ex)
+            catch (Exception hiba)
             {
-                return BadRequest(new { message = ex.Message, result = (object?)null });
+                return BadRequest(new { message = hiba.Message, result = "" });
             }
         }
 
         [HttpGet("animalCountByShelter")]
-        public async Task<IActionResult> AnimalCountByShelter()
+        public async Task<IActionResult> AllatokSzamaMenhelyenkent()
         {
             try
             {
-                var counts = await _context.Shelters
-                    .Select(s => new
+                var darabszamok = await _adatbazis.Shelters
+                    .Select(menhely => new
                     {
-                        ShelterName = s.Name,
-                        AnimalCount = s.Animals.Count()
+                        MenhelyNeve = menhely.Name,
+                        AllatokSzama = menhely.Animals.Count()
                     })
-                    .OrderByDescending(x => x.AnimalCount)
+                    .OrderByDescending(elem => elem.AllatokSzama)
                     .ToListAsync();
 
-                return Ok(new { message = "Sikeres lekérdezés.", result = counts });
+                return Ok(new { message = "Sikeres lekérdezés.", result = darabszamok });
             }
-            catch (Exception ex)
+            catch (Exception hiba)
             {
-                return BadRequest(new { message = ex.Message, result = (object?)null });
+                return BadRequest(new { message = hiba.Message, result = "" });
             }
         }
     }
